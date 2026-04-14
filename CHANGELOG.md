@@ -17,13 +17,30 @@ Refactor integration of installed Emacs with `emacsen-common` infrastructure:
 - Rename `debian-init.el` to `site-start.el` and copy it to `/usr/local/share/emacs/<version>/site-lisp/` in order for Emacs to load it automatically during its startup sequence.
 - Update `site-start.el` to make sure `/usr/share/<emacs-flavor>/site-lisp/debian-init` gets loaded during Emacs startup.
 - Eliminate need to modify `emacsen-common` files.
+- Allow starting `restore-emacs` from anywhere when providing the Emacs source tree location as command line option.
+- Automatically re-run with sudo (if necessary and if sudo is available).
+- Separate Emacs build and install steps to:
+  - avoid creating build artefacts as superuser,
+  - run the build with multiple parallel make jobs.
+- Add version info to `restore-emacs`.
+- Add help/usage message.
+- Add option handling, add options:
+  - `--help`: show usage message,
+  - `--version`: show version info,
+  - positional: path to Emacs src tree.
+- Allow changing the name of the installed Emacs flavor (from the default: `emacs-snapshot`) - incomplete and not fully tested.
+
+### Bug Fixes
+
+TODO ...
 
 ### Documentation
 
 - Update README.md:
   - document automatic loading of `site-start.el`,
   - update paragraph about `emacsen-common` bug,
-  - add section *Backwards Compatibility*.
+  - add section *Backwards Compatibility*,
+  - add section *Using the `restore-emacs` script*,
 
 ### Other
 
