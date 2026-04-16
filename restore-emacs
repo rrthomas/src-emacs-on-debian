@@ -18,7 +18,14 @@ SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 EMACS_FLAVOR='emacs-snapshot'
 DEB_PACKAGE="${EMACS_FLAVOR}_1.0_all.deb"
 
+SRC_SHARE_DIR="/usr/local/share/emacs"
+DST_SHARE_DIR="/usr/share/${EMACS_FLAVOR}"
+
 echo "[INF] Stage 1: Use 'make' to build/install Emacs from source tree ..."
+# remove potential symlink from an earlier version of this script
+if [ -L "${SRC_SHARE_DIR}/site-lisp" ]; then
+    rm -v "${SRC_SHARE_DIR}/site-lisp"
+fi
 make install
 VERSION="$(realpath /usr/local/bin/emacs | cut -d'-' -f2)"
 echo "[INF] Stage 1: Done."
@@ -30,10 +37,90 @@ echo "[INF] Stage 2: Done."
 echo
 
 echo "[INF] Stage 3: Prepare Emacs ${VERSION} flavorization as ${EMACS_FLAVOR@Q} ..."
-ln -sfn "/usr/local/share/emacs/${VERSION}" "/usr/share/${EMACS_FLAVOR}"
-ln -sf '/usr/local/bin/emacs' "/usr/bin/${EMACS_FLAVOR}"
-mkdir -p "/etc/${EMACS_FLAVOR}/"
-ln -sf '/etc/emacs/site-start.d' "/etc/${EMACS_FLAVOR}/"
+# This stage of restore-emacs tries to integrate the newly installed Emacs with
+# the Debian Emacs infrastructure provided by the 'emacsen-common' package.
+#
+# The Debian package 'emacsen-common' provides infrastructure which facilitates
+# the interworking between Emacs flavors (main Emacs packages providing the
+# actual binaries) and Emacs add-on packages (e.g. elisp libraries). The
+# 'emacsen-common' package provides a description of how to use this
+# infrastructure in '/usr/share/doc/emacsen-common/debian-emacs-policy.gz'.
+#
+# The 'emacsen-common' scripts register installed emacsen by creating the
+# '/var/lib/emacsen-common/state/flavor/${EMACS_FLAVOR}' file. This is then
+# used to make sure that each installed 'flavored' Emacs will 'see' installed
+# elisp packages. That process is managed by a couple of scripts in
+# '/usr/lib/emacsen-common/'.
+#
+# Debian elisp packages install .el files into '/usr/share/<package-name>/'.
+# The above mentioned 'emacsen-common' scripts then install symbolic links to
+# these elisp files into '/usr/share/${EMACS_FLAVOR}/site-lisp/'.
+# Unfortunately, some of these symlinks are relative. So just creating a
+# symbolic link from '/usr/share/${EMACS_FLAVOR}' to '/usr/local/share/emacs'
+# directory is not an option.
+#
+# See also: https://bugs.debian.org/cgi-bin/bugreport.cgi?bug=840793.
+#
+# As a workaround, create '/usr/share/${EMACS_FLAVOR}' as a directory and move
+# '/usr/local/share/emacs/site-lisp' to it. Then recreate
+# '/usr/local/share/emacs/site-lisp' as a symlink to
+# '/usr/share/${EMACS_FLAVOR}/site-lisp'.
+
+if [ -L "${DST_SHARE_DIR}" ]; then
+    rm -v "${DST_SHARE_DIR}" # just a symlink, should be save to remove
+fi
+mkdir -pv "${DST_SHARE_DIR}"
+
+# exit with an error check if the (potentially) existing symlink is not what we
+# expect or, if there is no symlink, do the shuffle described above
+if [ -L "${SRC_SHARE_DIR}/site-lisp" ]; then
+    echo "[ERR] Unexpected symbolic link '${SRC_SHARE_DIR}/site-lisp', should"
+    echo "[ERR] be a directory."
+    echo "[ERR] Please check and remove the link!"
+    exit 2
+fi
+
+# create flavored site-lisp directory
+mkdir -p "${DST_SHARE_DIR}/site-lisp"
+
+# add/update subdirs.el (copied from installation directory)
+cp -v "${SRC_SHARE_DIR}/site-lisp/subdirs.el" "${DST_SHARE_DIR}/site-lisp/"
+
+# link versioned emacs installation directory into 'usr/share/${EMACS_FLAVOR}/'
+# (not necessary, but helps understanding where ${EMACS_FLAVOR} originates
+# from)
+ln -sfnv "${SRC_SHARE_DIR}/${VERSION}" "${DST_SHARE_DIR}/"
+
+# remove 'debian-startup.el' installed using the instructions from a previous
+# version of this project
+if [ -f "${SRC_SHARE_DIR}/${VERSION}/site-lisp/debian-startup.el" ]; then
+    rm -fv "${SRC_SHARE_DIR}/${VERSION}/site-lisp/debian-startup".*
+fi
+
+# create am ${EMACS_FLAVOR} link in '/usr/bin/' which targets the (versioned)
+# emacs binary in '/usr/local/bin' (see debian-emacs-policy section 6)
+ln -sfv "$(realpath /usr/local/bin/emacs)" "/usr/bin/${EMACS_FLAVOR}"
+
+# symlink '/etc/${EMACS_FLAVOR}' to the '/etc/emacs' directory to allow
+# '/usr/share/${EMACS_FLAVOR}/site-lisp/debian-startup.el' (another part of
+# 'emacsen-common') to do its work
+if [ -L "/etc/${EMACS_FLAVOR}" ]; then
+    # check for and allow 'legacy' directory structure, but exit if current
+    # directory structure is different from what is required
+    if [ "$(realpath "/etc/${EMACS_FLAVOR}")" != "/etc/emacs" ]; then
+        echo "[ERR] Unexpected link target of '${SRC_SHARE_DIR}/site-lisp', expected"
+        echo "[ERR] '${DST_SHARE_DIR}/site-lisp', found '$(realpath "${SRC_SHARE_DIR}/site-lisp")'."
+        echo "[ERR] Please check!"
+        exit 3
+    fi
+elif [ -d "/etc/${EMACS_FLAVOR}" ]; then
+    if [ "$(realpath "/etc/${EMACS_FLAVOR}/site-start.d")" != "/etc/emacs/site-start.d" ]; then
+        echo "[ERR] '/etc/${EMACS_FLAVOR}' should be a symlink to '/etc/emacs', please check"
+        exit 4
+    fi
+else
+    ln -sf 'emacs' "/etc/${EMACS_FLAVOR}"
+fi
 echo "[INF] Stage 3: Done."
 echo
 
