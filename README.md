@@ -10,9 +10,10 @@ Emacs built from source into Debian or derivatives like Ubuntu.
 
 There are two parts to this kit:
 
-1. You should run `debian-init.el` early in your Emacs startup process
-   (I load it immediately after setting up `load-path`). It runs
-   Debian’s Emacs init files.
+1. Copy local `site-start.el` to the versioned `site-lisp` directory of the
+   newly installed Emacs. It will thus get loaded automatically during Emacs
+   startup and run Debian specific initialization steps. E.g. it configures
+   elisp libraries installed as Debian packages.
 
 2. `restore-emacs` should be run every time you update your Emacs
    installed from source (e.g. with `git pull`), from the top-level

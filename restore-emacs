@@ -33,3 +33,11 @@ echo "Stage 4: Installing emacs-snapshot flavor ..."
 /usr/lib/emacsen-common/emacs-install emacs-snapshot
 
 echo "Done."
+DST_SITE_START="/usr/local/share/emacs/${VERSION}/site-lisp/site-start.el"
+echo "Stage 5: Install/update ${DST_SITE_START@Q} ..."
+# Copy local 'site-start.el' to '/usr/local/share/emacs/${VERSION}/site-lisp/'
+# in order to load '/usr/share/emacs-snapshot/site-lisp/debian-startup' and run
+# the elisp 'debian-startup' function during Emacs startup.
+install --mode 0644 --verbose "${SCRIPT_DIR}/site-start.el" "${DST_SITE_START}"
+
+echo "Done."

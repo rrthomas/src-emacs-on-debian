@@ -2,6 +2,16 @@
 
 ## [?.?](https://github.com/ktetzlaff/src-emacs-on-debian/compare/0.4...fixes-and-improvements-for-debian-bullseye-and-later) (2026-05-??)
 
+### Features
+
+- Rename `debian-init.el` to `site-start.el` and copy it to `/usr/local/share/emacs/<version>/site-lisp/` in order for Emacs to load it automatically during its startup sequence.
+- Update `site-start.el` to make sure `/usr/share/<emacs-flavor>/site-lisp/debian-init` gets loaded during Emacs startup.
+
+### Documentation
+
+- Update README.md:
+  - document automatic loading of `site-start.el`.
+
 ## [0.4](https://github.com/ktetzlaff/src-emacs-on-debian/compare/0.3...0.4) (2026-05-15)
 
 Bugfix release.
