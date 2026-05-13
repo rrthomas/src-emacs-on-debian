@@ -16,7 +16,8 @@
 
 - `restore-emacs`:
   - add variables `DEB_PACKAGE` and `EMACS_FLAVOR`, use them consistently,
-  - update log/debug statements, add some additional logging.
+  - update log/debug statements, add some additional logging,
+  - update shebang to #!/usr/bin/env bash, use bash *strict mode*.
 
 ## [0.4](https://github.com/ktetzlaff/src-emacs-on-debian/compare/0.3...0.4) (2026-05-15)
 
