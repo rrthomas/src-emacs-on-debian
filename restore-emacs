@@ -3,43 +3,54 @@
 # Restore custom-compiled emacs
 
 if test ! -d ./lisp/emacs-lisp; then
-    echo "You are not in the right directory."
+    echo "[ERR] You are not in the right directory."
     exit 1
 fi
 
 if test "$UID" != "0"; then
-    echo "You must be root to run this."
+    echo "[ERR] You must be root to run this."
     exit 1
 fi
 
+SCRIPT_NAME="${BASH_SOURCE[0]##*/}"
 SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
 EMACS_FLAVOR='emacs-snapshot'
 DEB_PACKAGE="${EMACS_FLAVOR}_1.0_all.deb"
 
-echo "Stage 1: Installing emacs ..."
+echo "[INF] Stage 1: Use 'make' to build/install Emacs from source tree ..."
 make install
 VERSION="$(realpath /usr/local/bin/emacs | cut -d'-' -f2)"
+echo "[INF] Stage 1: Done."
+echo
 
-echo "Stage 2: Install dummy ${DEB_PACKAGE} package ..."
+echo "[INF] Stage 2: Install dummy ${DEB_PACKAGE} package ..."
 dpkg -i "${SCRIPT_DIR}/${DEB_PACKAGE}"
+echo "[INF] Stage 2: Done."
+echo
 
-echo "Done."
-echo "Stage 3: Making symlinks ..."
+echo "[INF] Stage 3: Prepare Emacs ${VERSION} flavorization as ${EMACS_FLAVOR@Q} ..."
 ln -sfn "/usr/local/share/emacs/${VERSION}" "/usr/share/${EMACS_FLAVOR}"
 ln -sf '/usr/local/bin/emacs' "/usr/bin/${EMACS_FLAVOR}"
 mkdir -p "/etc/${EMACS_FLAVOR}/"
 ln -sf '/etc/emacs/site-start.d' "/etc/${EMACS_FLAVOR}/"
+echo "[INF] Stage 3: Done."
+echo
 
-echo "Done."
-echo "Stage 4: Installing ${EMACS_FLAVOR} flavor ..."
+echo "[INF] Stage 4: Register/initialize Emacs flavor ${EMACS_FLAVOR@Q} ..."
+# Run the Debian 'emacs-install' script to a) register the newly installed
+# ${EMACS_FLAVOR} with 'emacsen-common' and b) add already installed elisp
+# packages to '/usr/share/${EMACS_FLAVOR}/site-lisp'.
 /usr/lib/emacsen-common/emacs-install "${EMACS_FLAVOR}"
+echo "[INF] Stage 4: Done."
+echo
 
-echo "Done."
 DST_SITE_START="/usr/local/share/emacs/${VERSION}/site-lisp/site-start.el"
 echo "Stage 5: Install/update ${DST_SITE_START@Q} ..."
 # Copy local 'site-start.el' to '/usr/local/share/emacs/${VERSION}/site-lisp/'
 # in order to load '/usr/share/emacs-snapshot/site-lisp/debian-startup' and run
 # the elisp 'debian-startup' function during Emacs startup.
 install --mode 0644 --verbose "${SCRIPT_DIR}/site-start.el" "${DST_SITE_START}"
+echo "[INF] Stage 5: Done."
+echo
 
-echo "Done."
+echo "[INF] ${SCRIPT_NAME} finished successfully!"
