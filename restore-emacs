@@ -13,24 +13,26 @@ if test "$UID" != "0"; then
 fi
 
 SCRIPT_DIR="$(dirname "$(realpath "${BASH_SOURCE[0]}")")"
+EMACS_FLAVOR='emacs-snapshot'
+DEB_PACKAGE="${EMACS_FLAVOR}_1.0_all.deb"
 
 echo "Stage 1: Installing emacs ..."
 make install
 VERSION="$(realpath /usr/local/bin/emacs | cut -d'-' -f2)"
 
-echo "Stage 2: Install fake emacs-snapshot package ..."
-dpkg -i "${SCRIPT_DIR}/emacs-snapshot_1.0_all.deb"
+echo "Stage 2: Install dummy ${DEB_PACKAGE} package ..."
+dpkg -i "${SCRIPT_DIR}/${DEB_PACKAGE}"
 
 echo "Done."
 echo "Stage 3: Making symlinks ..."
-ln -sfn "/usr/local/share/emacs/${VERSION}" /usr/share/emacs-snapshot
-ln -sf /usr/local/bin/emacs /usr/bin/emacs-snapshot
-mkdir -p /etc/emacs-snapshot/
-ln -sf /etc/emacs/site-start.d /etc/emacs-snapshot/
+ln -sfn "/usr/local/share/emacs/${VERSION}" "/usr/share/${EMACS_FLAVOR}"
+ln -sf '/usr/local/bin/emacs' "/usr/bin/${EMACS_FLAVOR}"
+mkdir -p "/etc/${EMACS_FLAVOR}/"
+ln -sf '/etc/emacs/site-start.d' "/etc/${EMACS_FLAVOR}/"
 
 echo "Done."
-echo "Stage 4: Installing emacs-snapshot flavor ..."
-/usr/lib/emacsen-common/emacs-install emacs-snapshot
+echo "Stage 4: Installing ${EMACS_FLAVOR} flavor ..."
+/usr/lib/emacsen-common/emacs-install "${EMACS_FLAVOR}"
 
 echo "Done."
 DST_SITE_START="/usr/local/share/emacs/${VERSION}/site-lisp/site-start.el"

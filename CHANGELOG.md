@@ -12,6 +12,11 @@
 - Update README.md:
   - document automatic loading of `site-start.el`.
 
+### Other
+
+- `restore-emacs`:
+  - add variables `DEB_PACKAGE` and `EMACS_FLAVOR`, use them consistently.
+
 ## [0.4](https://github.com/ktetzlaff/src-emacs-on-debian/compare/0.3...0.4) (2026-05-15)
 
 Bugfix release.
